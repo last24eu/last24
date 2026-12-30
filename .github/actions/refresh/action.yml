@@ -1,0 +1,41 @@
+# One refresh: waits for its turn, collects the news, builds web\ and puts it on GitHub Pages.
+name: refresh
+description: Collect the news and update the site
+inputs:
+  n:
+    description: Number of this refresh in the run
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Collect the news and build the page
+      shell: powershell
+      run: |
+        $mark = "$env:RUNNER_TEMP\last-refresh.txt"
+        if (Test-Path $mark) {
+          $left = ([DateTime]::Parse([IO.File]::ReadAllText($mark)).AddMinutes(20) - (Get-Date)).TotalSeconds
+          if ($left -gt 0) { Write-Host "Next refresh in $([int]$left) s"; Start-Sleep -Seconds ([int]$left) }
+        }
+        [IO.File]::WriteAllText($mark, (Get-Date).ToString('s'))
+        $server = Start-Process powershell.exe -PassThru -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File',"$PWD\server.ps1"
+        try {
+          $ok = $false
+          foreach ($i in 1..60) {
+            try { Invoke-WebRequest -UseBasicParsing http://localhost:8123/api/news | Out-Null; $ok = $true; break } catch { Start-Sleep -Seconds 2 }
+          }
+          if (-not $ok) { throw 'The news did not arrive.' }
+          if (Test-Path web\news.json) { Remove-Item web\news.json }
+          & .\build-phone.ps1 -Web
+          if (-not (Test-Path web\news.json)) { throw 'No page was built, the old one stays.' }
+          $news = [IO.File]::ReadAllText("$PWD\web\news.json") | ConvertFrom-Json
+          if (@($news.events).Count -lt 50) { throw 'Too few events, the old page stays.' }
+          Write-Host "$(@($news.events).Count) events from $($news.outlets) outlets"
+        } finally { Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue }
+        exit 0
+    - uses: actions/upload-pages-artifact@v3
+      with:
+        name: page-${{ inputs.n }}
+        path: web
+    - uses: actions/deploy-pages@v4
+      with:
+        artifact_name: page-${{ inputs.n }}
