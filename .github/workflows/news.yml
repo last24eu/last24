@@ -1,0 +1,78 @@
+# Keeps the site fresh. GitHub starts scheduled runs hours late, so one run stays on for about
+# five and a half hours and refreshes every 20 minutes. The next scheduled run waits and takes over.
+# New code or a manual start replaces the running one at once.
+name: news
+on:
+  schedule:
+    - cron: '7,27,47 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 355
+    environment:
+      name: github-pages
+      url: https://last24eu.github.io/last24/
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: ./.github/actions/refresh
+        with: { n: 1 }
+      - uses: ./.github/actions/refresh
+        continue-on-error: true
+        with: { n: 2 }
+      - uses: ./.github/actions/refresh
+        continue-on-error: true
+        with: { n: 3 }
+      - uses: ./.github/actions/refresh
+        continue-on-error: true
+        with: { n: 4 }
+      - uses: ./.github/actions/refresh
+        continue-on-error: true
+        with: { n: 5 }
+      - uses: ./.github/actions/refresh
+        continue-on-error: true
+        with: { n: 6 }
+      - uses: ./.github/actions/refresh
+        continue-on-error: true
+        with: { n: 7 }
+      - uses: ./.github/actions/refresh
+        continue-on-error: true
+        with: { n: 8 }
+      - uses: ./.github/actions/refresh
+        continue-on-error: true
+        with: { n: 9 }
+      - uses: ./.github/actions/refresh
+        continue-on-error: true
+        with: { n: 10 }
+      - uses: ./.github/actions/refresh
+        continue-on-error: true
+        with: { n: 11 }
+      - uses: ./.github/actions/refresh
+        continue-on-error: true
+        with: { n: 12 }
+      - uses: ./.github/actions/refresh
+        continue-on-error: true
+        with: { n: 13 }
+      - uses: ./.github/actions/refresh
+        continue-on-error: true
+        with: { n: 14 }
+      - uses: ./.github/actions/refresh
+        continue-on-error: true
+        with: { n: 15 }
+      - uses: ./.github/actions/refresh
+        continue-on-error: true
+        with: { n: 16 }
+      - uses: ./.github/actions/refresh
+        continue-on-error: true
+        with: { n: 17 }
